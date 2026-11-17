@@ -443,7 +443,46 @@ mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>%
                                     tok_per_mo > 300 ~ "301+"), # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 300+ bin
          )
 
+# Process "raw" data (means by binned data)
+raw_mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>% 
+  mutate(age_bins = case_when(age <= 20 ~ 18, # Bin from 16 to 20 months inclusive
+                              age >20 & age <= 24 ~ 22, # Bin from over 20 to 24 months inclusive
+                              age >24 & age <= 28 ~ 26, # Bin from over 24 to 28 months inclusive
+                              age > 28 ~ 30 # Bin over 28 
+                              )) %>% 
+  group_by(age_bins, frequency_bins) %>% # Group data into age*frequency bins to estimate means
+  mutate(full_bin = paste0(age_bins, "_", frequency_bins, " tokens"),
+         mean_produces = mean(produces, na.rm = TRUE)) %>% 
+  ungroup() %>% 
+  group_by(full_bin) %>% 
+  filter(row_number() == 1) %>% 
+  # Rename the binned age and mean concept acquired to "age" and "concept_acquired" to be used in the figure
+  select(-produces, -age) %>% 
+  rename(produces = mean_produces,
+         age = age_bins)
 
+# Visualize age*frequency interaction
+# WITH "RAW" DATA
+mean_raw_mono_eng_viz <- 
+  ggplot() +
+  aes(x = age, y = produces, color = frequency_bins) +
+  geom_smooth(data = mono_eng_nouns_only_word_frequency, # Viz model 
+    method = "glm",
+    method.args = list(family = "binomial"),
+    # se = FALSE,
+    alpha = 0.3
+    ) +
+  geom_point(data = raw_mono_eng_nouns_only_word_frequency) + # Viz mean raw data
+  scale_color_manual(values=frequency_colors) +
+  ylim(NA,1) +
+  scale_x_continuous(breaks = seq(16, 30, by = 4)) +
+  labs(x = "Age (months)",
+       y = "Probability of word production",
+       color = "Monthly concept \nfrequency")
+
+mean_raw_mono_eng_viz
+
+# WITHOUT RAW DATA
 # Visualize age*frequency interaction
 mono_eng_interactive_viz <- ggplot(data = mono_eng_nouns_only_word_frequency, aes(x = age, y = produces, color = frequency_bins)) +
   # geom_point() +
@@ -468,6 +507,46 @@ mono_eng_interactive_viz
 load("data/mono_fre_nouns_only_cdi_data.RDS")
 # hist(nouns_only_word_frequency$tok_per_mo)
 
+# Process "raw" data (means by binned data)
+raw_mono_fre_nouns_only_word_frequency <- mono_fre_nouns_only_cdi_data %>% 
+  mutate(age_bins = case_when(age <= 20 ~ 18, # Bin from 16 to 20 months inclusive
+                              age >20 & age <= 24 ~ 22, # Bin from over 20 to 24 months inclusive
+                              age >24 & age <= 28 ~ 26, # Bin from over 24 to 28 months inclusive
+                              age > 28 ~ 30 # Bin over 28 
+                              )) %>% 
+  group_by(age_bins, frequency_bins) %>% # Group data into age*frequency bins to estimate means
+  mutate(full_bin = paste0(age_bins, "_", frequency_bins, " tokens"),
+         mean_produces = mean(produces, na.rm = TRUE)) %>% 
+  ungroup() %>% 
+  group_by(full_bin) %>% 
+  filter(row_number() == 1) %>% 
+  # Rename the binned age and mean concept acquired to "age" and "concept_acquired" to be used in the figure
+  select(-produces, -age) %>% 
+  rename(produces = mean_produces,
+         age = age_bins)
+
+# Visualize age*frequency interaction
+# WITH "RAW" DATA
+mean_raw_mono_fre_viz <- 
+  ggplot() +
+  aes(x = age, y = produces, color = frequency_bins) +
+  geom_smooth(data = mono_fre_nouns_only_cdi_data, # Viz model 
+    method = "glm",
+    method.args = list(family = "binomial"),
+    # se = FALSE,
+    alpha = 0.3
+    ) +
+  geom_point(data = raw_mono_fre_nouns_only_word_frequency) + # Viz mean raw data
+  scale_color_manual(values=frequency_colors) +
+  ylim(NA,1) +
+  scale_x_continuous(breaks = seq(16, 30, by = 4)) +
+  labs(x = "Age (months)",
+       y = "Probability of word production",
+       color = "Monthly concept \nfrequency")
+
+mean_raw_mono_fre_viz
+
+# WITHOUT RAW DATA
 # Visualize age*frequency interaction
 mono_fre_interactive_viz <- ggplot(data = mono_fre_nouns_only_cdi_data, aes(x = age, y = produces, color = frequency_bins)) +
   # geom_point() +
@@ -490,6 +569,17 @@ mono_fre_interactive_viz
 
 ```{r Combine English and French viz}
 # Arrange two plots into a single image
+# WITH "RAW" DATA
+mono_mean_raw_plots <- ggarrange(mean_raw_mono_eng_viz, mean_raw_mono_fre_viz,
+                                      nrow = 2
+                                      )
+mono_mean_raw_plots
+ggsave("figures/mono_mean_raw_plots.png", plot = mono_mean_raw_plots,
+       width = 16,
+       height = 15,
+       units = "cm")
+
+# WITHOUT RAW DATA
 mono_interactive_plots <- ggarrange(mono_eng_interactive_viz, mono_fre_interactive_viz,
                                       nrow = 2
                                       )

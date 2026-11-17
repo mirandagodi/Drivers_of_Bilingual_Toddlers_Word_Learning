@@ -772,6 +772,51 @@ ggsave("figures/biling_concept_interactive_plots.png", plot = biling_concept_int
 ```
 
 ```{r Concept bilingual three-way visualization}
+# Process "raw" data (means by binned data)
+raw_biling_eng_noun_frequency <- biling_eng_noun_frequency %>% 
+  mutate(age_bins = case_when(age <= 20 ~ 18, # Bin from 16 to 20 months inclusive
+                              age >20 & age <= 24 ~ 22, # Bin from over 20 to 24 months inclusive
+                              age >24 & age <= 28 ~ 26, # Bin from over 24 to 28 months inclusive
+                              age > 28 ~ 30 # Bin over 28 
+                              )) %>% 
+  group_by(age_bins, exposure_balance_round, monoling_frequency_bins) %>% # Group data into age*balance*frequency bins to estimate means
+  mutate(full_bin = paste0(age_bins, "_", exposure_balance_round, " balance_", monoling_frequency_bins, " tokens"),
+         mean_concept_acquired = mean(concept_acquired)) %>% 
+  ungroup() %>% 
+  group_by(full_bin) %>% 
+  filter(row_number() == 1) %>% 
+  # Rename the binned age and mean concept acquired to "age" and "concept_acquired" to be used in the figure
+  select(-concept_acquired, -age) %>% 
+  rename(concept_acquired = mean_concept_acquired,
+         age = age_bins)
+
+# WITH "RAW" DATA
+mean_raw_concept_threeway_viz <- 
+  ggplot() +
+  aes(x = age, y = concept_acquired, color = monoling_frequency_bins) +
+  geom_smooth(data = biling_eng_noun_frequency, # Viz model 
+    method = "glm",
+    method.args = list(family = "binomial"),
+    # se = FALSE,
+    alpha = 0.3
+    ) +
+  geom_point(data = raw_biling_eng_noun_frequency) + # Viz mean raw data
+  scale_color_manual(values=frequency_colors) +
+  ylim(NA,1) +
+  facet_grid(rows = vars(exposure_balance_round)) +
+  labs(#title = "Bilingual Concept Learning",
+       x = "Age (months)",
+       y = "Probability of word production",
+       color = "Monthly concept \nfrequency")
+
+mean_raw_concept_threeway_viz
+
+ggsave("figures/biling_mean_raw_concept_threeway_plot.png", plot = mean_raw_concept_threeway_viz,
+       width = 16,
+       height = 15,
+       units = "cm")
+
+# WITHOUT RAW DATA
 concept_threeway_interaction_viz <- ggplot(data = biling_eng_noun_frequency, aes(x = age, y = concept_acquired, color = monoling_frequency_bins)) +
   # geom_point() +
   # geom_jitter(size = 0.4, height = 0.2) +
@@ -952,6 +997,51 @@ ggsave("figures/biling_word_interactive_plots.png", plot = biling_word_interacti
 ```
 
 ```{r Word bilingual three-way visualization}
+# Process "raw" data (means by binned data)
+raw_biling_eng_noun_frequency_long <- biling_noun_frequency_long %>% 
+  mutate(age_bins = case_when(age <= 20 ~ 18, # Bin from 16 to 20 months inclusive
+                              age >20 & age <= 24 ~ 22, # Bin from over 20 to 24 months inclusive
+                              age >24 & age <= 28 ~ 26, # Bin from over 24 to 28 months inclusive
+                              age > 28 ~ 30 # Bin over 28 
+                              )) %>% 
+  group_by(age_bins, lang_exposure_round, monoling_frequency_bins) %>% # Group data into age*exposure*frequency bins to estimate means
+  mutate(full_bin = paste0(age_bins, "_", lang_exposure_round, " exposure_", monoling_frequency_bins, " tokens"),
+         mean_word_acquired = mean(word_acquired)) %>% 
+  ungroup() %>% 
+  group_by(full_bin) %>% 
+  filter(row_number() == 1) %>% 
+  # Rename the binned age and mean concept acquired to "age" and "concept_acquired" to be used in the figure
+  select(-word_acquired, -age) %>% 
+  rename(word_acquired = mean_word_acquired,
+         age = age_bins)
+
+# WITH "RAW" DATA
+mean_raw_word_threeway_viz <- 
+  ggplot() +
+  aes(x = age, y = word_acquired, color = monoling_frequency_bins) +
+  geom_smooth(data = biling_noun_frequency_long, # Viz model 
+    method = "glm",
+    method.args = list(family = "binomial"),
+    # se = FALSE,
+    alpha = 0.3
+    ) +
+  geom_point(data = raw_biling_eng_noun_frequency_long) + # Viz mean raw data
+  scale_color_manual(values=frequency_colors) +
+  ylim(NA,1) +
+  facet_grid(rows = vars(lang_exposure_round)) +
+  labs(#title = "Bilingual Concept Learning",
+       x = "Age (months)",
+       y = "Probability of word production",
+       color = "Monthly concept \nfrequency")
+
+mean_raw_word_threeway_viz
+
+ggsave("figures/biling_mean_raw_word_threeway_plot.png", plot = mean_raw_word_threeway_viz,
+       width = 16,
+       height = 15,
+       units = "cm")
+
+# WITHOUT RAW DATA
 word_threeway_interaction_viz <- ggplot(data = biling_noun_frequency_long, aes(x = age, y = word_acquired, color = monoling_frequency_bins)) +
   # geom_point() +
   # geom_jitter(size = 0.4, height = 0.2) +

@@ -275,7 +275,6 @@ mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>%
                                     tok_per_mo > 300 ~ "301+"), # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 300+ bin
          )
 
-
 # Visualize age*frequency interaction
 mono_eng_interactive_viz <- ggplot(data = mono_eng_nouns_only_word_frequency, aes(x = age, y = produces, color = frequency_bins)) +
   # geom_point() +
