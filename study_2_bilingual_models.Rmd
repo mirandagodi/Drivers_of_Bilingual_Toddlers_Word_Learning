@@ -24,6 +24,7 @@ library(ggh4x)
 library(gtsummary)
 library(ggpubr)
 library(ggsci)
+library(broom.mixed)
 ```
 
 ```{r Read data files}
@@ -39,7 +40,7 @@ TE_list <- read_csv("data/ws_te_list_full.csv") %>%
 load("data/eng_tokens_per_month.RDS")
 # English CDI homophones
 load("data/eng_cdi_homophones_df.RDS")
-# English CDI homophones
+# French CDI homophones
 load("data/fre_cdi_homophones_df.RDS")
 ```
 
@@ -771,6 +772,25 @@ ggsave("figures/biling_concept_interactive_plots.png", plot = biling_concept_int
        units = "cm")
 ```
 
+```{r Concept bilingual Extract fitted values}
+bi_concept_fitted_values <- augment(bi_concept_age_times_tokmo_times_balance) %>% 
+  mutate(fitted_prob = plogis(.fitted)) %>% # Covert from log-odds to probabilities (fitted)
+  # Create uncentered (age, lang exposure, concept frequency) and binned (exposure and frequency) values 
+  mutate(age = age_centered + 24,
+         tok_per_mo = tok_per_mo_centered + 53.668, # Variable was centered using the mean frequency
+         exposure_balance = exposure_balance_centered + 0.5,
+         exposure_balance_round = case_when(exposure_balance >= 0 & exposure_balance <= .17 ~ "0-17% balance",
+                                        exposure_balance > .17 & exposure_balance <= .33 ~ "17-33% balance",
+                                        exposure_balance > .33 & exposure_balance <= .5 ~ "33-50% balance"),
+         monoling_frequency_bins = case_when(tok_per_mo <= 100 ~ "0-100",
+                                    tok_per_mo > 100 & tok_per_mo <= 200 ~ "101-200",
+                                    tok_per_mo > 200 & tok_per_mo <= 300 ~ "201-300",
+                                    tok_per_mo > 300 ~ "301+" # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 401-500 bin
+                                    )) %>% 
+  select(-concept_acquired) %>% # Remove column with binary outcomes
+  rename(concept_acquired = fitted_prob) # Rename column to match across dataframes for creating figure
+```
+
 ```{r Concept bilingual three-way visualization}
 # Process "raw" data (means by binned data)
 raw_biling_eng_noun_frequency <- biling_eng_noun_frequency %>% 
@@ -794,12 +814,12 @@ raw_biling_eng_noun_frequency <- biling_eng_noun_frequency %>%
 mean_raw_concept_threeway_viz <- 
   ggplot() +
   aes(x = age, y = concept_acquired, color = monoling_frequency_bins) +
-  geom_smooth(data = biling_eng_noun_frequency, # Viz model 
-    method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
-    alpha = 0.3
-    ) +
+  geom_smooth(data = bi_concept_fitted_values, # Viz model 
+              method = "gam",
+              formula = y ~ s(x, k = 8),
+              se = FALSE,
+              alpha = 0.3
+              ) +
   geom_point(data = raw_biling_eng_noun_frequency) + # Viz mean raw data
   scale_color_manual(values=frequency_colors) +
   ylim(NA,1) +
@@ -947,6 +967,25 @@ report(bi_word_age_times_tokmo_times_exposure, digits = 3)
 check_collinearity(bi_word_age_times_tokmo_times_exposure)
 ```
 
+```{r Word bilingual Extract fitted values}
+bi_word_fitted_values <- augment(bi_word_age_times_tokmo_times_exposure) %>% 
+  mutate(fitted_prob = plogis(.fitted)) %>% # Covert from log-odds to probabilities (fitted)
+  # Create uncentered (age, lang exposure, concept frequency) and binned (exposure and frequency) values 
+  mutate(age = age_centered + 24,
+         tok_per_mo = tok_per_mo_centered + 53.668, # Variable was centered using the mean frequency
+         lang_exposure = lang_exposure_centered + 0.5,
+         lang_exposure_round = case_when(lang_exposure >= 0 & lang_exposure <= .33 ~ "0-33% exposure",
+                                        lang_exposure > .33 & lang_exposure <= .66 ~ "34-66% exposure",
+                                        lang_exposure > .66 & lang_exposure <= 1 ~ "67-100% exposure"),
+         monoling_frequency_bins = case_when(tok_per_mo <= 100 ~ "0-100",
+                                    tok_per_mo > 100 & tok_per_mo <= 200 ~ "101-200",
+                                    tok_per_mo > 200 & tok_per_mo <= 300 ~ "201-300",
+                                    tok_per_mo > 300 ~ "301+" # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 401-500 bin
+                                    )) %>% 
+  select(-word_acquired) %>% # Remove column with binary outcomes
+  rename(word_acquired = fitted_prob) # Rename column to match across dataframes for creating figure
+```
+
 ```{r Word bilingual interactive model visualization}
 load("data/biling_noun_frequency_long.RDS")
 
@@ -997,6 +1036,7 @@ ggsave("figures/biling_word_interactive_plots.png", plot = biling_word_interacti
 ```
 
 ```{r Word bilingual three-way visualization}
+load("data/biling_noun_frequency_long.RDS")
 # Process "raw" data (means by binned data)
 raw_biling_eng_noun_frequency_long <- biling_noun_frequency_long %>% 
   mutate(age_bins = case_when(age <= 20 ~ 18, # Bin from 16 to 20 months inclusive
@@ -1019,13 +1059,25 @@ raw_biling_eng_noun_frequency_long <- biling_noun_frequency_long %>%
 mean_raw_word_threeway_viz <- 
   ggplot() +
   aes(x = age, y = word_acquired, color = monoling_frequency_bins) +
-  geom_smooth(data = biling_noun_frequency_long, # Viz model 
-    method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
+  # geom_smooth(data = bi_word_fitted_values, # Viz model 
+  #             aes(x = age, y = fitted_prob, color = monoling_frequency_bins),
+  #   method = "glm",
+  #   method.args = list(family = "binomial"),
+  #   # se = FALSE,
+  #   alpha = 0.3
+  #   ) +
+  
+  # geom_line(data = bi_word_fitted_values, # Viz model 
+  #             aes(x = age, y = fitted_prob, color = monoling_frequency_bins)) +
+  geom_smooth(data = bi_word_fitted_values, # Viz model 
+    method = "gam",
+    formula = y ~ s(x, k = 8),
+    se = FALSE, 
     alpha = 0.3
     ) +
-  geom_point(data = raw_biling_eng_noun_frequency_long) + # Viz mean raw data
+  geom_point(data = raw_biling_eng_noun_frequency_long, # Viz mean raw data
+             # aes(x = age, y = word_acquired, color = monoling_frequency_bins)
+             ) + 
   scale_color_manual(values=frequency_colors) +
   ylim(NA,1) +
   facet_grid(rows = vars(lang_exposure_round)) +
@@ -1064,6 +1116,61 @@ ggsave("figures/biling_word_threeway_interaction_plot.png", plot = word_threeway
        width = 16,
        height = 15,
        units = "cm")
+```
+
+```{r Item trajectory viz}
+item_colors <- c("#A4B6F5", "#0D21A5", "#CCD268")
+
+# Dataset with three items (infrequent, average, frequent)
+item_trajectory_df <- biling_noun_frequency_long %>% 
+  filter(item == "snowsuit" | item == "blanket" | item == "book") %>% 
+  mutate(item_frequency = (case_when(item == "snowsuit" ~ "snowsuit (1 monthly token)",
+                                              item == "blanket" ~ "blanket (53 monthly tokens)",
+                                              item == "book" ~ "book (576 monthly tokens)")),
+         item_frequency = factor(item_frequency, levels = c("snowsuit (1 monthly token)",
+                                                             "blanket (53 monthly tokens)",
+                                                             "book (576 monthly tokens)")))
+
+# # Age of acquisition (AoA = 50%) dataset 
+# aoa_df <- item_trajectory_df %>% 
+#   mutate(prob_word_acquired = 1 / (-1 + age + tok_per_mo + lang_exposure +
+#            (age * tok_per_mo) + (age * lang_exposure) + (tok_per_mo * lang_exposure) +
+           # (age * tok_per_mo * lang_exposure)))
+
+
+# Item trajectories
+item_trajectory_viz <- ggplot(data = item_trajectory_df) +
+  # aes(x = age, y = word_acquired, color = item) +
+  geom_smooth(#data = item_trajectory_df, 
+              aes(x = age, y = word_acquired, color = item_frequency), # Viz model 
+    method = "glm",
+    method.args = list(family = "binomial"),
+    # se = FALSE,
+    alpha = 0.25
+    ) +
+  # geom_point(data = aoa_df) + # Viz AoA 
+  geom_hline(yintercept = 0.50, linetype = "dotted") +
+  scale_color_manual(values=item_colors) +
+  ylim(NA,1) +
+  facet_grid(rows = vars(lang_exposure_round)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Age (months)",
+       y = "Probability of word production",
+       color = "Item"
+       )
+
+item_trajectory_viz
+
+ggsave("figures/biling_item_trajectory_plot.png", plot = item_trajectory_viz,
+       width = 16,
+       height = 15,
+       units = "cm")
+```
+
+```{r}
+p <- ggplot(mtcars, aes(x = wt, y = mpg)) + geom_point()
+p + annotate("text", x = 4, y = 25, label = "Some text")
+p + annotate("text", x = 2:5, y = 25, label = "Some text")
 ```
 
 # Models with demographics

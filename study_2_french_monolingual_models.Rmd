@@ -435,6 +435,7 @@ check_collinearity(m_fre_interactive_age_tokmo_nouns_only)
 ```{r Visualize monolingual English interactive model}
 # Create monolingual English graph to be combined with the French viz
 load("data/mono_eng_nouns_only_word_frequency.RDS")
+load("models/mono_eng_interactive_age_tokmo_nouns_only.RDS")
 
 mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>% 
   mutate(frequency_bins = case_when(tok_per_mo <= 100 ~ "0-100",
@@ -442,6 +443,20 @@ mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>%
                                     tok_per_mo > 200 & tok_per_mo <= 300 ~ "201-300",
                                     tok_per_mo > 300 ~ "301+"), # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 300+ bin
          )
+
+# Extract fitted values from model
+mono_eng_fitted_values <- augment(m_eng_interactive_age_tokmo_nouns_only) %>% 
+  mutate(fitted_prob = plogis(.fitted)) %>% # Covert from log-odds to probabilities (fitted)
+  # Create uncentered (age, lang exposure, concept frequency) and binned (exposure and frequency) values 
+  mutate(age = age_centered + 24,
+         tok_per_mo = tok_per_mo_centered + 53.668, # Variable was centered using the mean frequency
+         frequency_bins = case_when(tok_per_mo <= 100 ~ "0-100",
+                                    tok_per_mo > 100 & tok_per_mo <= 200 ~ "101-200",
+                                    tok_per_mo > 200 & tok_per_mo <= 300 ~ "201-300",
+                                    tok_per_mo > 300 ~ "301+" # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 401-500 bin
+                                    )) %>% 
+  select(-produces) %>% # Remove column with binary outcomes
+  rename(produces = fitted_prob) # Rename column to match across dataframes for creating figure
 
 # Process "raw" data (means by binned data)
 raw_mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>% 
@@ -466,46 +481,61 @@ raw_mono_eng_nouns_only_word_frequency <- mono_eng_nouns_only_word_frequency %>%
 mean_raw_mono_eng_viz <- 
   ggplot() +
   aes(x = age, y = produces, color = frequency_bins) +
-  geom_smooth(data = mono_eng_nouns_only_word_frequency, # Viz model 
-    method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
-    alpha = 0.3
-    ) +
+  geom_smooth(data = mono_eng_fitted_values, # Viz model 
+              method = "gam",
+              formula = y ~ s(x, k = 5),
+              se = FALSE,
+              alpha = 0.3
+              ) +
   geom_point(data = raw_mono_eng_nouns_only_word_frequency) + # Viz mean raw data
   scale_color_manual(values=frequency_colors) +
   ylim(NA,1) +
   scale_x_continuous(breaks = seq(16, 30, by = 4)) +
-  labs(x = "Age (months)",
-       y = "Probability of word production",
-       color = "Monthly concept \nfrequency")
-
-mean_raw_mono_eng_viz
-
-# WITHOUT RAW DATA
-# Visualize age*frequency interaction
-mono_eng_interactive_viz <- ggplot(data = mono_eng_nouns_only_word_frequency, aes(x = age, y = produces, color = frequency_bins)) +
-  # geom_point() +
-  # geom_jitter(size = 0.4, height = 0.2) +
-  geom_smooth(method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
-    alpha = 0.3
-    ) +
-  scale_color_manual(values=frequency_colors) +
-  ylim(NA,1) +
   labs(title = "English Monolingual Word Learning",
        x = "Age (months)",
        y = "Probability of word production",
        color = "Monthly concept \nfrequency")
 
-mono_eng_interactive_viz
+mean_raw_mono_eng_viz
+
+# # WITHOUT RAW DATA
+# # Visualize age*frequency interaction
+# mono_eng_interactive_viz <- ggplot(data = mono_eng_nouns_only_word_frequency, aes(x = age, y = produces, color = frequency_bins)) +
+#   # geom_point() +
+#   # geom_jitter(size = 0.4, height = 0.2) +
+#   geom_smooth(method = "glm",
+#     method.args = list(family = "binomial"),
+#     # se = FALSE,
+#     alpha = 0.3
+#     ) +
+#   scale_color_manual(values=frequency_colors) +
+#   ylim(NA,1) +
+#   labs(title = "English Monolingual Word Learning",
+#        x = "Age (months)",
+#        y = "Probability of word production",
+#        color = "Monthly concept \nfrequency")
+# 
+# mono_eng_interactive_viz
 
 ```
 
 ```{r Visualize monolingual French interactive model}
 load("data/mono_fre_nouns_only_cdi_data.RDS")
-# hist(nouns_only_word_frequency$tok_per_mo)
+load("models/mono_fre_interactive_age_tokmo_nouns_only.RDS")
+
+# Extract fitted values from model
+mono_fre_fitted_values <- augment(m_fre_interactive_age_tokmo_nouns_only) %>% 
+  mutate(fitted_prob = plogis(.fitted)) %>% # Covert from log-odds to probabilities (fitted)
+  # Create uncentered (age, lang exposure, concept frequency) and binned (exposure and frequency) values 
+  mutate(age = age_centered + 24,
+         tok_per_mo = tok_per_mo_centered + 57.392, # Variable was centered using the mean frequency
+         frequency_bins = case_when(tok_per_mo <= 100 ~ "0-100",
+                                    tok_per_mo > 100 & tok_per_mo <= 200 ~ "101-200",
+                                    tok_per_mo > 200 & tok_per_mo <= 300 ~ "201-300",
+                                    tok_per_mo > 300 ~ "301+" # There is only one item (book) with frequency greater than 400, therefore it is grouped with the 401-500 bin
+                                    )) %>% 
+  select(-produces) %>% # Remove column with binary outcomes
+  rename(produces = fitted_prob) # Rename column to match across dataframes for creating figure
 
 # Process "raw" data (means by binned data)
 raw_mono_fre_nouns_only_word_frequency <- mono_fre_nouns_only_cdi_data %>% 
@@ -530,17 +560,18 @@ raw_mono_fre_nouns_only_word_frequency <- mono_fre_nouns_only_cdi_data %>%
 mean_raw_mono_fre_viz <- 
   ggplot() +
   aes(x = age, y = produces, color = frequency_bins) +
-  geom_smooth(data = mono_fre_nouns_only_cdi_data, # Viz model 
-    method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
-    alpha = 0.3
-    ) +
+  geom_smooth(data = mono_fre_fitted_values, # Viz model 
+              method = "gam",
+              formula = y ~ s(x, k = 5),
+              se = FALSE,
+              alpha = 0.3
+              ) +
   geom_point(data = raw_mono_fre_nouns_only_word_frequency) + # Viz mean raw data
   scale_color_manual(values=frequency_colors) +
   ylim(NA,1) +
   scale_x_continuous(breaks = seq(16, 30, by = 4)) +
-  labs(x = "Age (months)",
+  labs(title = "French Monolingual Word Learning",
+       x = "Age (months)",
        y = "Probability of word production",
        color = "Monthly concept \nfrequency")
 
