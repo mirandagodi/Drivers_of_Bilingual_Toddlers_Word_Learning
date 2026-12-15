@@ -1122,12 +1122,16 @@ ggsave("figures/biling_word_threeway_interaction_plot.png", plot = word_threeway
 item_colors <- c("#A4B6F5", "#0D21A5", "#CCD268")
 
 # Dataset with three items (infrequent, average, frequent)
-item_trajectory_df <- biling_noun_frequency_long %>% 
-  filter(item == "snowsuit" | item == "blanket" | item == "book") %>% 
-  mutate(item_frequency = (case_when(item == "snowsuit" ~ "snowsuit (1 monthly token)",
-                                              item == "blanket" ~ "blanket (53 monthly tokens)",
-                                              item == "book" ~ "book (576 monthly tokens)")),
-         item_frequency = factor(item_frequency, levels = c("snowsuit (1 monthly token)",
+item_trajectory_df <- bi_word_fitted_values %>% 
+  mutate(tok_per_mo = as.character(tok_per_mo)) %>% 
+  filter(tok_per_mo == "1.41696803178062" | 
+           tok_per_mo == "52.7112107822394" | 
+           tok_per_mo == "576.02584427946") %>% # Filter rows that match the frequency for the three selected items (sneaker, blanket, book)
+  # filter(item == "sneaker" | item == "blanket" | item == "book") %>% 
+  mutate(item_frequency = (case_when(tok_per_mo == "1.41696803178062" ~ "sneaker (1 monthly token)",
+                                              tok_per_mo == "52.7112107822394" ~ "blanket (53 monthly tokens)",
+                                              tok_per_mo == "576.02584427946" ~ "book (576 monthly tokens)")),
+         item_frequency = factor(item_frequency, levels = c("sneaker (1 monthly token)",
                                                              "blanket (53 monthly tokens)",
                                                              "book (576 monthly tokens)")))
 
@@ -1139,16 +1143,25 @@ item_trajectory_df <- biling_noun_frequency_long %>%
 
 
 # Item trajectories
-item_trajectory_viz <- ggplot(data = item_trajectory_df) +
+item_trajectory_viz <- ggplot(data = item_trajectory_df, aes(x = age, y = word_acquired, color = item_frequency)) +
   # aes(x = age, y = word_acquired, color = item) +
-  geom_smooth(#data = item_trajectory_df, 
-              aes(x = age, y = word_acquired, color = item_frequency), # Viz model 
-    method = "glm",
-    method.args = list(family = "binomial"),
-    # se = FALSE,
-    alpha = 0.25
+  
+  geom_smooth(#data = bi_word_fitted_values, # Viz model 
+    method = "gam",
+    formula = y ~ s(x, k = 8),
+    se = FALSE, 
+    alpha = 0.3
     ) +
-  # geom_point(data = aoa_df) + # Viz AoA 
+  
+  # Smoothed data
+  # geom_smooth(#data = item_trajectory_df, 
+  #             aes(x = age, y = word_acquired, color = item_frequency), # Viz model 
+  #   method = "glm",
+  #   method.args = list(family = "binomial"),
+  #   # se = FALSE,
+  #   alpha = 0.25
+  #   ) +
+
   geom_hline(yintercept = 0.50, linetype = "dotted") +
   scale_color_manual(values=item_colors) +
   ylim(NA,1) +
