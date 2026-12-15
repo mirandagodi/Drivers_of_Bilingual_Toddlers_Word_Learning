@@ -981,6 +981,10 @@ load("models/bi_word_age_times_biling_tokmo.RDS")
 load("models/bi_word_age_times_tokmo_plus_exposure.RDS")
 load("models/bi_word_age_times_tokmo_times_exposure.RDS")
 
+bi_word_lifetok_biling_tokens_comparison <- anova(bi_word_lifetime_tokmo, bi_word_age_times_biling_tokmo)
+bi_word_lifetok_biling_tokens_comparison
+r2(bi_word_lifetime_tokmo)
+
 bi_word_biling_tokens_plus_exposure_comparison <-  anova(bi_word_age_times_biling_tokmo, bi_word_age_times_tokmo_plus_exposure) 
 bi_word_biling_tokens_plus_exposure_comparison
 r2(bi_word_age_times_biling_tokmo)
