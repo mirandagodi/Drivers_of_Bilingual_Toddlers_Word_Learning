@@ -235,9 +235,13 @@ eng_fre_tokens_per_month_nonhomophones <- eng_fre_tokens_per_month %>%
          ! (item %in% eng_cdi_homophones_df$item))
 
 # Correlation without homophones (160 nouns)
-cor_word_freq_nonhomophones <- cor(eng_fre_tokens_per_month_nonhomophones$tok_per_mo_eng, eng_fre_tokens_per_month_nonhomophones$tok_per_mo_fre)
+eng_fre_tokens_per_month_nonhomophones <- eng_fre_tokens_per_month_nonhomophones %>% 
+  mutate(log_tok_per_mo_eng = log(tok_per_mo_eng),
+         log_tok_per_mo_fre = log(tok_per_mo_fre))
 
-ggscatter(eng_fre_tokens_per_month_nonhomophones, x = "tok_per_mo_eng", y = "tok_per_mo_fre", 
+cor_word_freq_nonhomophones <- cor.test(eng_fre_tokens_per_month_nonhomophones$log_tok_per_mo_eng, eng_fre_tokens_per_month_nonhomophones$log_tok_per_mo_fre, method = "pearson")
+
+ggscatter(eng_fre_tokens_per_month_nonhomophones, x = "log_tok_per_mo_eng", y = "log_tok_per_mo_fre", 
           add = "reg.line", conf.int = TRUE, 
           cor.coef = TRUE, cor.method = "pearson",
           xlab = "English word frequency", ylab = "French word frequency")
@@ -253,7 +257,7 @@ sd_tok_per_mo_fre <- sd(eng_fre_tokens_per_month_nonhomophones$tok_per_mo_fre)
 hist(eng_fre_tokens_per_month_nonhomophones$tok_per_mo_eng)
 hist(eng_fre_tokens_per_month_nonhomophones$tok_per_mo_fre)
 
-word_frequency_viz <- ggplot(data = eng_fre_tokens_per_month_nonhomophones, aes(x = tok_per_mo_eng, y = tok_per_mo_fre#, color = item
+word_frequency_viz <- ggplot(data = eng_fre_tokens_per_month_nonhomophones, aes(x = log_tok_per_mo_eng, y = log_tok_per_mo_fre#, color = item
                                                                                 )) +
   geom_smooth(method = "lm", se = TRUE) +
   geom_point() +
@@ -262,11 +266,11 @@ word_frequency_viz <- ggplot(data = eng_fre_tokens_per_month_nonhomophones, aes(
   #   aes(label = item),
   #   position = "nudge" # Pushes the text slightly above the point
   # ) +
-  ylim(0,2800) +
-  xlim(0,2800) +
+  ylim(0,8) +
+  xlim(0,8) +
   labs(#title = "English Monolingual Word Learning",
-       x = "English word frequency (tokens per month)",
-       y = "French word frequency (tokens per month)",
+       x = "Log-transformed English word frequency (tokens per month)",
+       y = "Log-transformed French word frequency (tokens per month)",
        ) #+
   # theme(legend.position = "none") +
   # geom_hline(yintercept = (mean_tok_per_mo_fre + (3*sd_tok_per_mo_fre))) +
