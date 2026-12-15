@@ -518,6 +518,13 @@ bi_sample_lang_exp_summ <- unique_administrations %>%
 load("data/biling_eng_noun_frequency.RDS")
 # These models are based on the monolingual best fitting models: age*tokens per month
 
+bi_eng_lifetime_tokmo <- 
+  glmer(eng_acquired ~ -1 + age_centered:tok_per_mo_centered:eng_exposure_centered + (1 | english_item) + (1 | study_id), 
+                           data = biling_eng_noun_frequency,
+                           family = binomial,
+                           nAGQ = 0) # This was done by Kachergis et al.
+beep()
+
 bi_eng_age_times_biling_tokmo <- 
   glmer(eng_acquired ~ -1 + age_centered * tok_per_mo_centered:eng_exposure_centered + (1 | english_item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
@@ -541,6 +548,7 @@ beep()
 
 
 # Save files, no need to run the models every time
+save(bi_eng_lifetime_tokmo, file = "models/bi_eng_lifetime_tokmo.RDS")
 save(bi_eng_age_times_biling_tokmo, file = "models/bi_eng_age_times_biling_tokmo.RDS")
 save(bi_eng_age_times_tokmo_plus_exposure, file = "models/bi_eng_age_times_tokmo_plus_exposure.RDS")
 save(bi_eng_age_times_tokmo_times_exposure, file = "models/bi_eng_age_times_tokmo_times_exposure.RDS")
@@ -549,10 +557,14 @@ save(bi_eng_age_times_tokmo_times_exposure, file = "models/bi_eng_age_times_tokm
 
 ```{r English bilingual model comparison}
 # Load models
+load("models/bi_eng_lifetime_tokmo.RDS")
 load("models/bi_eng_age_times_biling_tokmo.RDS")
 load("models/bi_eng_age_times_tokmo_plus_exposure.RDS")
 load("models/bi_eng_age_times_tokmo_times_exposure.RDS")
 
+bi_eng_lifetok_biling_tokens_comparison <- anova(bi_eng_lifetime_tokmo, bi_eng_age_times_biling_tokmo)
+bi_eng_lifetok_biling_tokens_comparison
+r2(bi_eng_lifetime_tokmo)
 
 bi_eng_biling_tokens_plus_exposure_comparison <-  anova(bi_eng_age_times_biling_tokmo, bi_eng_age_times_tokmo_plus_exposure) 
 bi_eng_biling_tokens_plus_exposure_comparison
@@ -589,6 +601,13 @@ check_collinearity(bi_eng_age_times_tokmo_times_exposure)
 ```{r French bilingual interactive models}
 # These models are based on the monolingual best fitting models: age*tokens per month
 
+bi_fre_lifetime_tokmo <- 
+  glmer(fr_acquired ~ -1 + age_centered:tok_per_mo_centered:fre_exposure_centered + (1 | french_item) + (1 | study_id), 
+                           data = biling_eng_noun_frequency,
+                           family = binomial,
+                           nAGQ = 0) # This was done by Kachergis et al.
+beep()
+
 bi_fre_age_times_biling_tokmo <- 
   glmer(fr_acquired ~ -1 + age_centered * tok_per_mo_centered:fre_exposure_centered + (1 | french_item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
@@ -611,6 +630,7 @@ bi_fre_age_times_tokmo_times_exposure <-
 beep()
 
 # Save files, no need to run the models every time
+save(bi_fre_lifetime_tokmo, file = "models/bi_fre_lifetime_tokmo.RDS")
 save(bi_fre_age_times_biling_tokmo, file = "models/bi_fre_age_times_biling_tokmo.RDS")
 save(bi_fre_age_times_tokmo_plus_exposure, file = "models/bi_fre_age_times_tokmo_plus_exposure.RDS")
 save(bi_fre_age_times_tokmo_times_exposure, file = "models/bi_fre_age_times_tokmo_times_exposure.RDS")
@@ -618,10 +638,14 @@ save(bi_fre_age_times_tokmo_times_exposure, file = "models/bi_fre_age_times_tokm
 
 ```{r French bilingual model comparison}
 # Load models
+load("models/bi_fre_lifetime_tokmo.RDS")
 load("models/bi_fre_age_times_biling_tokmo.RDS")
 load("models/bi_fre_age_times_tokmo_plus_exposure.RDS")
 load("models/bi_fre_age_times_tokmo_times_exposure.RDS")
 
+bi_fre_lifetok_biling_tokens_comparison <- anova(bi_fre_lifetime_tokmo, bi_fre_age_times_biling_tokmo)
+bi_fre_lifetok_biling_tokens_comparison
+r2(bi_fre_lifetime_tokmo)
 
 bi_fre_biling_tokens_plus_exposure_comparison <-  anova(bi_fre_age_times_biling_tokmo, bi_fre_age_times_tokmo_plus_exposure) 
 bi_fre_biling_tokens_plus_exposure_comparison
@@ -657,6 +681,13 @@ check_collinearity(bi_fre_age_times_tokmo_times_exposure)
 ```{r Concept bilingual interactive models}
 # These models are based on the monolingual best fitting models: age*tokens per month
 
+bi_concept_lifetime_tokmo <- 
+  glmer(concept_acquired ~ -1 + age_centered:tok_per_mo_centered + (1 | item) + (1 | study_id), 
+                           data = biling_eng_noun_frequency,
+                           family = binomial,
+                           nAGQ = 0) # This was done by Kachergis et al.
+beep()
+
 bi_concept_age_times_tokmo <- 
   glmer(concept_acquired ~ -1 + age_centered * tok_per_mo_centered + (1 | item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
@@ -680,6 +711,7 @@ beep()
 
 
 # Save files, no need to run the models every time
+save(bi_concept_lifetime_tokmo, file = "models/bi_concept_lifetime_tokmo.RDS")
 save(bi_concept_age_times_tokmo, file = "models/bi_concept_age_times_tokmo.RDS")
 save(bi_concept_age_times_tokmo_plus_balance, file = "models/bi_concept_age_times_tokmo_plus_balance.RDS")
 save(bi_concept_age_times_tokmo_times_balance, file = "models/bi_concept_age_times_tokmo_times_balance.RDS")
@@ -687,10 +719,14 @@ save(bi_concept_age_times_tokmo_times_balance, file = "models/bi_concept_age_tim
 
 ```{r Concept bilingual model comparison}
 # Load models
+load("models/bi_concept_lifetime_tokmo.RDS")
 load("models/bi_concept_age_times_tokmo.RDS")
 load("models/bi_concept_age_times_tokmo_plus_balance.RDS")
 load("models/bi_concept_age_times_tokmo_times_balance.RDS")
 
+bi_concept_lifetok_main_effects_comparison <- anova(bi_concept_lifetime_tokmo, bi_concept_age_times_tokmo)
+bi_concept_lifetok_main_effects_comparison
+r2(bi_concept_lifetime_tokmo)
 
 bi_concept_tokens_plus_balance_comparison <-  anova(bi_concept_age_times_tokmo, bi_concept_age_times_tokmo_plus_balance) 
 bi_concept_tokens_plus_balance_comparison
@@ -902,6 +938,13 @@ save(biling_noun_frequency_long, file = "data/biling_noun_frequency_long.RDS")
 load("data/biling_noun_frequency_long.RDS")
 # These models are based on the monolingual best fitting models: age*tokens per month
 
+bi_word_lifetime_tokmo <- 
+  glmer(word_acquired ~ -1 + age_centered:tok_per_mo_centered:lang_exposure_centered + (1 | word) + (1 | study_id), 
+                           data = biling_noun_frequency_long,
+                           family = binomial,
+                           nAGQ = 0) # This was done by Kachergis et al.
+beep()
+
 bi_word_age_times_biling_tokmo <- 
   glmer(word_acquired ~ -1 + age_centered * tok_per_mo_centered:lang_exposure_centered + (1 | word) + (1 | study_id), 
                            data = biling_noun_frequency_long,
@@ -925,6 +968,7 @@ beep()
 
 
 # Save files, no need to run the models every time
+save(bi_word_lifetime_tokmo, file = "models/bi_word_lifetime_tokmo.RDS")
 save(bi_word_age_times_biling_tokmo, file = "models/bi_word_age_times_biling_tokmo.RDS")
 save(bi_word_age_times_tokmo_plus_exposure, file = "models/bi_word_age_times_tokmo_plus_exposure.RDS")
 save(bi_word_age_times_tokmo_times_exposure, file = "models/bi_word_age_times_tokmo_times_exposure.RDS")
@@ -932,6 +976,7 @@ save(bi_word_age_times_tokmo_times_exposure, file = "models/bi_word_age_times_to
 
 ```{r Word bilingual model comparison}
 # Load models
+load("models/bi_word_lifetime_tokmo.RDS")
 load("models/bi_word_age_times_biling_tokmo.RDS")
 load("models/bi_word_age_times_tokmo_plus_exposure.RDS")
 load("models/bi_word_age_times_tokmo_times_exposure.RDS")
