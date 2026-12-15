@@ -237,7 +237,8 @@ eng_fre_tokens_per_month_nonhomophones <- eng_fre_tokens_per_month %>%
 # Correlation without homophones (160 nouns)
 eng_fre_tokens_per_month_nonhomophones <- eng_fre_tokens_per_month_nonhomophones %>% 
   mutate(log_tok_per_mo_eng = log(tok_per_mo_eng),
-         log_tok_per_mo_fre = log(tok_per_mo_fre))
+         log_tok_per_mo_fre = log(tok_per_mo_fre),
+         log_difference = log_tok_per_mo_fre - log_tok_per_mo_eng)
 
 cor_word_freq_nonhomophones <- cor.test(eng_fre_tokens_per_month_nonhomophones$log_tok_per_mo_eng, eng_fre_tokens_per_month_nonhomophones$log_tok_per_mo_fre, method = "pearson")
 
@@ -261,11 +262,24 @@ word_frequency_viz <- ggplot(data = eng_fre_tokens_per_month_nonhomophones, aes(
                                                                                 )) +
   geom_smooth(method = "lm", se = TRUE) +
   geom_point() +
-  # geom_text_repel(
-  #   data = filter(all_eng_fre_tokens_per_month, tok_per_mo_fre > 1000), 
-  #   aes(label = item),
-  #   position = "nudge" # Pushes the text slightly above the point
-  # ) +
+  
+  # Label some points far from the regression line
+  # Word: high chair
+  annotate("text", x = 2.3, y = 0.4738473, label = "high chair", hjust = 1, vjust = 0.5, color = "darkred") +
+  annotate("point", x = 2.381917, y = 0.4738473, color = "darkred") +
+  # Word: purse
+  annotate("text", x = 2.9, y = 0.7615294, label = "purse", hjust = 0, vjust = 0.5, color = "darkgreen") +
+  annotate("point", x = 2.826737, y = 0.7615294, color = "darkgreen") +
+  # Word: cheek
+  annotate("text", x = 2.1, y = 7.778812, label = "cheek", hjust = 0, vjust = 0.5, color = "darkblue") +
+  annotate("point", x = 1.965925, y = 7.778812, color = "darkblue") +
+  # Word: food
+  annotate("text", x = 5.35, y = 2.871743, label = "food", hjust = 0, vjust = 0.5, color = "darkorange") +
+  annotate("point", x = 5.281842, y = 2.871743, color = "darkorange") +
+  # Word: bedroom
+  annotate("text", x = 1.55, y = 6.102667, label = "bedroom", hjust = 1, vjust = 0.5, color = "purple") +
+  annotate("point", x = 1.61828, y = 6.102667, color = "purple") +
+
   ylim(0,8) +
   xlim(0,8) +
   labs(#title = "English Monolingual Word Learning",
