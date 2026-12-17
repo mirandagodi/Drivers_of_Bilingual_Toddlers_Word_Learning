@@ -352,7 +352,7 @@ load("data/mono_fre_nouns_only_cdi_data.RDS")
 # Run models
 # Lifetime tokens
 m_fre_lifetime_tokens_nouns_only <- 
-  glmer(produces ~ -1 + lifetime_tokens + (1 | fre_item) + (1 | person), 
+  glmer(produces ~ -1 + age:tok_per_mo + (1 | fre_item) + (1 | person), 
                            data = mono_fre_nouns_only_cdi_data,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.

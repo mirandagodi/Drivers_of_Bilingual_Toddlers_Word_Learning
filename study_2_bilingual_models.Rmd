@@ -519,7 +519,7 @@ load("data/biling_eng_noun_frequency.RDS")
 # These models are based on the monolingual best fitting models: age*tokens per month
 
 bi_eng_lifetime_tokmo <- 
-  glmer(eng_acquired ~ -1 + age_centered:tok_per_mo_centered:eng_exposure_centered + (1 | english_item) + (1 | study_id), 
+  glmer(eng_acquired ~ -1 + age:tok_per_mo:cumulative_exp_Eng + (1 | english_item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.
@@ -602,7 +602,7 @@ check_collinearity(bi_eng_age_times_tokmo_times_exposure)
 # These models are based on the monolingual best fitting models: age*tokens per month
 
 bi_fre_lifetime_tokmo <- 
-  glmer(fr_acquired ~ -1 + age_centered:tok_per_mo_centered:fre_exposure_centered + (1 | french_item) + (1 | study_id), 
+  glmer(fr_acquired ~ -1 + age:tok_per_mo:cumulative_exp_Fre + (1 | french_item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.
@@ -682,7 +682,7 @@ check_collinearity(bi_fre_age_times_tokmo_times_exposure)
 # These models are based on the monolingual best fitting models: age*tokens per month
 
 bi_concept_lifetime_tokmo <- 
-  glmer(concept_acquired ~ -1 + age_centered:tok_per_mo_centered + (1 | item) + (1 | study_id), 
+  glmer(concept_acquired ~ -1 + age:tok_per_mo + (1 | item) + (1 | study_id), 
                            data = biling_eng_noun_frequency,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.
@@ -939,7 +939,7 @@ load("data/biling_noun_frequency_long.RDS")
 # These models are based on the monolingual best fitting models: age*tokens per month
 
 bi_word_lifetime_tokmo <- 
-  glmer(word_acquired ~ -1 + age_centered:tok_per_mo_centered:lang_exposure_centered + (1 | word) + (1 | study_id), 
+  glmer(word_acquired ~ -1 + age:tok_per_mo:lang_exposure + (1 | word) + (1 | study_id), 
                            data = biling_noun_frequency_long,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.

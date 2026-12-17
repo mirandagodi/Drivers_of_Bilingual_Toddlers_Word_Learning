@@ -173,7 +173,7 @@ load("data/mono_eng_nouns_only_word_frequency.RDS")
 
 # Lifetime tokens
 m_eng_lifetime_tokens_nouns_only <- 
-  glmer(produces ~ -1 + lifetime_tokens + (1 | eng_item) + (1 | person), 
+  glmer(produces ~ -1 + age:tok_per_mo + (1 | eng_item) + (1 | person), 
                            data = mono_eng_nouns_only_word_frequency,
                            family = binomial,
                            nAGQ = 0) # This was done by Kachergis et al.
